@@ -247,6 +247,7 @@ export async function openZeroDiskStream(
   options: {
     forceExtractMp3?: boolean;
     compressOverLimit?: boolean;
+    convertToGif?: boolean;
     onComplete?: (totalBytes: number, durationMs: number) => void;
   } = {}
 ): Promise<OpenedZeroDiskStream> {
@@ -509,6 +510,45 @@ export async function openZeroDiskStream(
     upstreamRes.body as unknown as WebReadableStream
   );
   const upstreamContentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+
+  // Twitter and Reddit encode many GIF posts as silent MP4 files. Keep those
+  // MP4 streams for Telegram's sendAnimation API, but offer a real GIF file on
+  // explicit browser downloads.
+  if (options.convertToGif && asset.kind === 'animation' && asset.ext !== 'gif') {
+    const proc = spawn(
+      'ffmpeg',
+      [
+        '-loglevel', 'error', '-i', 'pipe:0', '-an',
+        '-filter_complex',
+        '[0:v]fps=15,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer',
+        '-loop', '0', '-f', 'gif', 'pipe:1',
+      ],
+      { shell: false, stdio: ['pipe', 'pipe', 'pipe'] }
+    );
+    let stderrMsg = '';
+    proc.stderr.on('data', (chunk: Buffer) => { stderrMsg = appendStderr(stderrMsg, chunk); });
+    upstreamReadable.pipe(proc.stdin);
+    upstreamReadable.on('error', (err) => {
+      if (!proc.killed) proc.kill('SIGKILL');
+      proc.stdout.destroy(err);
+    });
+    proc.stdin.on('error', () => {});
+    proc.on('error', (err) => proc.stdout.destroy(err));
+    proc.on('close', (code) => {
+      if (code && code !== 0 && !proc.stdout.destroyed) {
+        proc.stdout.destroy(new Error(`FFmpeg GIF conversion exited ${code}: ${stderrMsg.slice(-300)}`));
+      }
+    });
+    return {
+      stream: attachByteMeter(proc.stdout, options.onComplete),
+      contentType: 'image/gif',
+      filename: asset.filename.replace(/\.[^.]+$/, '.gif'),
+      cleanup: () => {
+        upstreamReadable.destroy();
+        if (!proc.killed) proc.kill('SIGKILL');
+      },
+    };
+  }
 
   if (asset.kind === 'audio' && !shouldExtractMp3) {
     try {

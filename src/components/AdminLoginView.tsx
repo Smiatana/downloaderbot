@@ -31,13 +31,13 @@ export function AdminLoginView({
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error || 'Admin sign-in failed.');
+        setError(data.error || 'Не ўдалося ўвайсці ў панэль.');
         return;
       }
       setPassword('');
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error.');
+      setError(err instanceof Error ? err.message : 'Памылка сеткі.');
     } finally {
       setBusy(false);
     }
@@ -49,20 +49,20 @@ export function AdminLoginView({
         <LockKeyhole className="w-5 h-5" />
       </div>
       <h2 className="text-lg font-semibold text-slate-900">
-        Admin sign-in required
+        Патрабуецца ўваход адміністратара
       </h2>
       <p className="text-sm text-slate-600 mt-1">
-        Sign in to view and manage the Telegram bot configuration.
+        Увайдзіце, каб кіраваць наладамі Telegram-бота.
       </p>
 
       {!configurationLoaded ? (
         <p className="text-sm text-slate-600 mt-5" role="status">
-          {statusError || 'Checking admin login configuration…'}
+          {statusError || 'Правяраем налады ўваходу…'}
         </p>
       ) : !configured ? (
         <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mt-5">
-          Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD
-          in your environment, then restart the server.
+          Уваход адміністратара не наладжаны. Дадайце ADMIN_USERNAME і ADMIN_PASSWORD
+          у зменныя асяроддзя і перазапусціце сервер.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 mt-6">
@@ -71,7 +71,7 @@ export function AdminLoginView({
               htmlFor="admin-username"
               className="block text-xs font-semibold text-slate-700 mb-1.5"
             >
-              Admin username
+              Імя адміністратара
             </label>
             <input
               id="admin-username"
@@ -89,7 +89,7 @@ export function AdminLoginView({
               htmlFor="admin-password"
               className="block text-xs font-semibold text-slate-700 mb-1.5"
             >
-              Password
+              Пароль
             </label>
             <input
               id="admin-password"
@@ -120,7 +120,7 @@ export function AdminLoginView({
             ) : (
               <ShieldCheck className="w-4 h-4" />
             )}
-            <span>{busy ? 'Signing in…' : 'Sign in'}</span>
+              <span>{busy ? 'Уваход…' : 'Увайсці'}</span>
           </button>
         </form>
       )}

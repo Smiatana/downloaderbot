@@ -47,8 +47,8 @@ interface ChatMediaOptions {
 
 export function buildMediaOptionsKeyboard(options: ChatMediaOptions): InlineKeyboard {
   return new InlineKeyboard()
-    .text(`${options.video ? '☑' : '☐'} Video`, 'mediaopt:video')
-    .text(`${options.music ? '☑' : '☐'} Sound`, 'mediaopt:music');
+    .text(`${options.video ? '☑' : '☐'} Відэа`, 'mediaopt:video')
+    .text(`${options.music ? '☑' : '☐'} Гук`, 'mediaopt:music');
 }
 
 class AsyncSemaphore {
@@ -76,7 +76,7 @@ class AsyncSemaphore {
       } else if (this.queue.length < this.maxQueued) {
         this.queue.push(resolve);
       } else {
-        reject(new Error('Bot worker queue is full. Try again shortly.'));
+        reject(new Error('Чарга бота перапоўненая. Паспрабуйце яшчэ раз пазней.'));
       }
     });
     telemetry.incrementActiveWorkers();
@@ -225,7 +225,7 @@ class TelegramBotManager {
     }
 
     if (!this.config.token) {
-      throw new Error('Telegram Bot Token is required to start the bot.');
+      throw new Error('Каб запусціць бота, патрэбны токен Telegram Bot API.');
     }
 
     if (this.running) {
@@ -332,15 +332,15 @@ class TelegramBotManager {
     bot.command('start', async (ctx) => {
       await ctx.reply(
         [
-          'Send any media link from Instagram, TikTok, Twitter/X, Reddit, Tumblr, YouTube, YouTube Shorts, or YouTube Music.',
+          'Дасылайце спасылкі на медыя з Instagram, TikTok, Twitter/X, Reddit, Tumblr, YouTube, YouTube Shorts або YouTube Music.',
           '',
-          'All media is streamed directly to Telegram in memory with zero disk storage.',
-          'Use /options to choose video, sound, both, or neither for links in this chat.',
+          'Файлы перадаюцца ў Telegram патокам праз памяць і не захоўваюцца на дыску.',
+          'У /options выберыце, што дасылаць з гэтага чата: відэа, гук, абодва тыпы ці нічога.',
           '',
-          'Commands:',
-          '/quality — Choose preferred YouTube stream resolution (360p / 720p / 1080p)',
-          '/options — Choose video and sound with checkboxes',
-          '/help — Supported platforms & limits',
+          'Каманды:',
+          '/quality — выбраць якасць відэа YouTube (360p / 720p / 1080p)',
+          '/options — выбраць відэа і гук',
+          '/help — падтрыманыя платформы і ліміты',
         ].join('\n')
       );
     });
@@ -349,17 +349,17 @@ class TelegramBotManager {
       const limitMb = Math.round(this.getLimitBytes() / (1024 * 1024));
       await ctx.reply(
         [
-          'Supported Platforms:',
-          '• Instagram (Posts, Reels, Stories, Carousels + MP3 audio for videos)',
-          '• TikTok (Videos, Slideshows + separate MP3 audio)',
-          '• Twitter / X (Videos, GIFs, Multi-image Tweets)',
-          '• Reddit (Videos with audio muxing, Images, GIFs, Galleries)',
-          '• Tumblr (Videos, Images, GIFs)',
-          '• YouTube & YouTube Shorts (Video + extracted MP3 audio)',
-          '• YouTube Music (MP3 audio tracks & playlists)',
-          'Use /options to choose video and sound independently for each chat.',
+          'Падтрыманыя платформы:',
+          '• Instagram — допісы, Reels, Stories, каруселі і аўдыя з відэа',
+          '• TikTok — відэа, слайд-шоў і асобнае аўдыя',
+          '• Twitter / X — відэа, GIF-анімацыі і допісы з некалькімі выявамі',
+          '• Reddit — відэа з гукам, выявы, GIF-анімацыі і галерэі',
+          '• Tumblr — відэа, выявы і GIF-анімацыі',
+          '• YouTube і YouTube Shorts — відэа і асобнае аўдыя',
+          '• YouTube Music — аўдыядарожкі і плэйлісты',
+          'У /options асобна выберыце, ці дасылаць відэа і гук у гэтым чаце.',
           '',
-          `Active upload limit: ${limitMb} MB`,
+          `Ліміт памеру файла: ${limitMb} МБ`,
         ].join('\n')
       );
     });
@@ -371,21 +371,21 @@ class TelegramBotManager {
         .text(current === '360' ? '✓ 360p' : '360p', 'ytq:360')
         .text(current === '720' ? '✓ 720p' : '720p', 'ytq:720')
         .text(current === '1080' ? '✓ 1080p' : '1080p', 'ytq:1080');
-      await ctx.reply(`Current YouTube quality: ${current}p. Select target resolution:`, {
+      await ctx.reply(`Цяпер якасць YouTube — ${current}p. Выберыце патрэбную якасць:`, {
         reply_markup: kb,
       });
     });
 
     bot.command('options', async (ctx) => {
       const options = this.getChatMediaOptions(ctx.chat.id);
-      await ctx.reply('Choose what to send for links in this chat:', {
+      await ctx.reply('Выберыце, што дасылаць па спасылках у гэтым чаце:', {
         reply_markup: buildMediaOptionsKeyboard(options),
       });
     });
 
     bot.callbackQuery(/^mediaopt:(video|music)$/, async (ctx) => {
       if (!ctx.chat) {
-        await ctx.answerCallbackQuery({ text: 'Open /options in a chat first.' });
+        await ctx.answerCallbackQuery({ text: 'Спачатку адкрыйце /options у чаце.' });
         return;
       }
       const options = this.getChatMediaOptions(ctx.chat.id);
@@ -393,10 +393,10 @@ class TelegramBotManager {
       options[option] = !options[option];
       this.saveChatMediaOptions(ctx.chat.id, options);
       const selection = [
-        options.video ? 'video' : undefined,
-        options.music ? 'sound' : undefined,
-      ].filter(Boolean).join(' + ') || 'nothing';
-      await ctx.answerCallbackQuery({ text: `Selected: ${selection}` });
+        options.video ? 'відэа' : undefined,
+        options.music ? 'гук' : undefined,
+      ].filter(Boolean).join(' + ') || 'нічога';
+      await ctx.answerCallbackQuery({ text: `Выбрана: ${selection}` });
       await ctx.editMessageReplyMarkup({
         reply_markup: buildMediaOptionsKeyboard(options),
       });
@@ -407,8 +407,8 @@ class TelegramBotManager {
       if (ctx.chat) {
         this.saveChatQualityPref(ctx.chat.id, q);
       }
-      await ctx.answerCallbackQuery({ text: `YouTube quality set to ${q}p` });
-      await ctx.editMessageText(`YouTube target resolution set to ${q}p.`);
+      await ctx.answerCallbackQuery({ text: `Якасць YouTube: ${q}p` });
+      await ctx.editMessageText(`Якасць YouTube змененая на ${q}p.`);
     });
 
     bot.on(['message:text', 'message:caption'], async (ctx) => {
@@ -435,7 +435,8 @@ class TelegramBotManager {
     const startedAt = Date.now();
     let statusMsgId: number | null = null;
     let failureStage = 'Telegram preflight';
-    const isLongFormYt = parsedUrl.platform === 'youtube';
+    const shouldShowResolveStatus =
+      parsedUrl.platform === 'youtube' || parsedUrl.platform === 'instagram';
     const mediaOptions = this.getChatMediaOptions(chatId);
 
     try {
@@ -445,10 +446,12 @@ class TelegramBotManager {
           parsedUrl.platform === 'youtube_music' ? 'record_voice' : 'upload_video'
         )
         .catch(() => {});
-      if (isLongFormYt) {
+      if (shouldShowResolveStatus) {
         const statusMsg = await bot.api.sendMessage(
           chatId,
-          '⏳ Resolving stream metadata...',
+          parsedUrl.platform === 'instagram'
+            ? '⏳ Атрымліваем медыя з Instagram…'
+            : '⏳ Атрымліваем звесткі пра медыя…',
           { reply_parameters: { message_id: replyToMessageId } }
         );
         statusMsgId = statusMsg.message_id;
@@ -480,8 +483,10 @@ class TelegramBotManager {
         await bot.api.sendMessage(
           chatId,
           mediaOptions.video || mediaOptions.music
-            ? `No ${mediaOptions.music && !mediaOptions.video ? 'sound' : 'video'} media was found for this link.`
-            : 'Both video and sound are turned off. Use /options to select at least one.',
+            ? mediaOptions.music && !mediaOptions.video
+              ? 'Для гэтай спасылкі не знойдзена аўдыя.'
+              : 'Для гэтай спасылкі не знойдзена відэа або фота.'
+            : 'Дасыланне відэа і гуку выключанае. Уключыце хаця б адзін тып у /options.',
           { reply_parameters: { message_id: replyToMessageId } }
         );
         telemetry.logEvent({
@@ -500,7 +505,7 @@ class TelegramBotManager {
           .editMessageText(
             chatId,
             statusMsgId,
-            '📡 Streaming media directly to Telegram (zero disk)...'
+            '📡 Перадаём медыя ў Telegram без захавання на дыску…'
           )
           .catch(() => {});
       }
@@ -585,12 +590,7 @@ class TelegramBotManager {
         message: `${failureStage}: ${safeDetail}`,
         durationMs: Date.now() - startedAt,
       });
-      const userMessage =
-        parsedUrl.platform === 'instagram' &&
-        !this.config.cookiesHeader &&
-        failureStage === 'media metadata extraction'
-          ? '❌ Instagram requires login cookies to download media. Add your Instagram cookies in the web panel under Bot Settings → Cookie Header (e.g. sessionid=...).'
-          : `❌ Media failed during ${failureStage}.${safeDetail ? ` Reason: ${safeDetail}` : ''}`;
+      const userMessage = '❌ Не ўдалося атрымаць або адправіць медыя. Магчыма, публікацыя прыватная, выдаленая ці часова недаступная. Паспрабуйце яшчэ раз пазней.';
       await bot.api
         .sendMessage(chatId, userMessage, {
           reply_parameters: { message_id: replyToMessageId },
@@ -642,7 +642,7 @@ class TelegramBotManager {
           chatId,
           new InputFile(split.audio, audioFilename),
           {
-            title: `${asset.title} (Audio)`,
+            title: `${asset.title} (аўдыя)`,
             performer: asset.author,
             duration: asset.durationSeconds
               ? Math.round(asset.durationSeconds)
@@ -686,7 +686,7 @@ class TelegramBotManager {
           if (item.exceedsLimit && !this.config.autoCompressOverLimit) {
             await bot.api.sendMessage(
               chatId,
-              `⚠️ A carousel item exceeds the ${Math.round(item.limitBytes / 1048576)} MB Bot API limit. Direct link:\n${item.streamUrl}`,
+              `⚠️ Файл у каруселі перавышае ліміт Telegram (${Math.round(item.limitBytes / 1048576)} МБ). Спасылка для прамой загрузкі:\n${item.streamUrl}`,
               { reply_parameters: { message_id: replyToMessageId } }
             );
             continue;
@@ -758,13 +758,13 @@ class TelegramBotManager {
     asset: MediaAsset
   ): Promise<number> {
     if (asset.exceedsLimit && !this.config.autoCompressOverLimit) {
-      const sizeMb = asset.estimatedBytes
-        ? (asset.estimatedBytes / (1024 * 1024)).toFixed(1)
-        : 'unknown';
+      const sizeLabel = asset.estimatedBytes
+        ? `${(asset.estimatedBytes / (1024 * 1024)).toFixed(1)} МБ`
+        : 'невядомы';
       const limitMb = Math.round(asset.limitBytes / (1024 * 1024));
       await bot.api.sendMessage(
         chatId,
-        `⚠️ Media size (${sizeMb} MB) exceeds the Telegram Bot API limit (${limitMb} MB).\nDirect stream URL:\n${asset.streamUrl}`,
+        `⚠️ Памер файла (${sizeLabel}) перавышае ліміт Telegram (${limitMb} МБ). Спасылка для прамой загрузкі:\n${asset.streamUrl}`,
         { reply_parameters: { message_id: replyToMessageId } }
       );
       return 0;

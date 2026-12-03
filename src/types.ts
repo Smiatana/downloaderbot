@@ -104,7 +104,7 @@ export interface ExportedFile {
 
 export function formatBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null || !Number.isFinite(bytes)) {
-    return 'Streamed';
+    return 'Памер невядом';
   }
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];

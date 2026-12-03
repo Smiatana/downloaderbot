@@ -266,11 +266,11 @@ async function bootstrap() {
     });
   });
 
-  app.get('/api/telemetry', (_req, res) => {
+  app.get('/api/telemetry', requireAdmin, (_req, res) => {
     res.json(telemetry.getSnapshot());
   });
 
-  app.get('/api/events', (req, res) => {
+  app.get('/api/events', requireAdmin, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -391,6 +391,7 @@ async function bootstrap() {
     const forceExtractMp3 = req.query.mp3 === '1';
     const compressOverLimit = req.query.compress === '1';
     const asAttachment = req.query.download === '1';
+    const convertToGif = asAttachment && req.query.gif === '1';
 
     telemetry.incrementActiveWorkers();
     let cleanupFn: (() => void) | null = null;
@@ -407,6 +408,7 @@ async function bootstrap() {
       const opened = await openZeroDiskStream(cached.asset, {
         forceExtractMp3,
         compressOverLimit,
+        convertToGif,
       });
       cleanupFn = opened.cleanup;
 

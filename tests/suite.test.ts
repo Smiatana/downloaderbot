@@ -690,8 +690,8 @@ test('Telegram Bot Manager & Telemetry: configuration, limits, and snapshot inte
       'callback_data' in button ? button.callback_data : undefined,
     ]),
     [
-      ['☑ Video', 'mediaopt:video'],
-      ['☐ Sound', 'mediaopt:music'],
+      ['☑ Відэа', 'mediaopt:video'],
+      ['☐ Гук', 'mediaopt:music'],
     ]
   );
 

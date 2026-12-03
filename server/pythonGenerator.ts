@@ -568,7 +568,7 @@ async def handle_url(message: Message, parsed: ParsedUrl) -> None:
                     item = visuals[0]
                     if item.filesize and item.filesize > settings.max_upload_bytes:
                         await message.reply(
-                            f"⚠️ File exceeds Telegram upload limit. Direct stream:\\n{item.stream_url}"
+                            f"⚠️ Памер файла перавышае ліміт Telegram. Спасылка для прамой загрузкі:\\n{item.stream_url}"
                         )
                     else:
                         media = to_input_file(item)
@@ -591,7 +591,7 @@ async def handle_url(message: Message, parsed: ParsedUrl) -> None:
         except Exception as exc:
             logger.exception("Failed handling %s: %s", parsed.url, exc)
             await message.reply(
-                "❌ Sorry, I couldn't extract media from this link. It might be private or deleted."
+                "❌ Не ўдалося атрымаць медыя. Магчыма, публікацыя прыватная або выдаленая."
             )
 
 
@@ -608,8 +608,8 @@ async def main() -> None:
     @dp.message(Command("start", "help"))
     async def cmd_start(message: Message) -> None:
         await message.reply(
-            "Send any link from Instagram, TikTok, Twitter/X, Reddit, Tumblr, YouTube, YouTube Shorts, or YouTube Music.\\n"
-            "All media streams directly in memory with zero local disk storage."
+            "Дасылайце спасылкі на медыя з Instagram, TikTok, Twitter/X, Reddit, Tumblr, YouTube, YouTube Shorts або YouTube Music.\\n"
+            "Файлы перадаюцца патокам праз памяць і не захоўваюцца на дыску."
         )
 
     @dp.message(F.text | F.caption)

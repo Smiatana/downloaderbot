@@ -720,13 +720,18 @@ export async function buildAssetsFromYtDlpPayload(
 
   for (let i = 0; i < pendingItems.length; i += 1) {
     const { entry, picked, itemTitle, itemAuthor, suffix } = pendingItems[i];
+    const isTwitterGif =
+      parsedUrl.platform === 'twitter' &&
+      picked.kind === 'video' &&
+      /\/tweet_video_thumb\//i.test(entry.thumbnail ?? payload.thumbnail ?? '');
+    const assetKind: MediaKind = isTwitterGif ? 'animation' : picked.kind;
     const estimatedBytes = probedSizes[i];
     const exceedsLimit =
       typeof estimatedBytes === 'number' && estimatedBytes > maxLimitBytes;
 
     const visualAsset: MediaAsset = {
       id: randomUUID(),
-      kind: picked.kind,
+      kind: assetKind,
       title: itemTitle,
       author: itemAuthor,
       platform: parsedUrl.platform,
@@ -739,7 +744,7 @@ export async function buildAssetsFromYtDlpPayload(
       mimeType:
         picked.kind === 'photo'
           ? `image/${picked.ext === 'jpg' ? 'jpeg' : picked.ext}`
-          : picked.kind === 'animation'
+          : picked.ext === 'gif'
             ? 'image/gif'
             : 'video/mp4',
       ext: picked.ext,
@@ -762,7 +767,9 @@ export async function buildAssetsFromYtDlpPayload(
     ) {
       const audioOnlyFormat = pickBestAudioFormat(entry);
       const audioUpstream =
-        audioOnlyFormat?.url ?? picked.audioStreamUrl ?? (picked.kind === 'video' ? picked.streamUrl : undefined);
+        parsedUrl.platform === 'instagram' && picked.kind === 'video'
+          ? picked.streamUrl
+          : audioOnlyFormat?.url ?? picked.audioStreamUrl ?? (picked.kind === 'video' ? picked.streamUrl : undefined);
 
       if (audioUpstream) {
         const trackTitle = entry.track || `${itemTitle} (Audio)`;
@@ -785,11 +792,17 @@ export async function buildAssetsFromYtDlpPayload(
             limitBytes: maxLimitBytes,
             sourceExt: preserveYoutubeAudio ? audioOnlyFormat?.ext : undefined,
             headers: mergeCookieHeader(
-              audioOnlyFormat?.http_headers ?? picked.headers,
-              audioOnlyFormat?.cookies ?? entry.cookies
+              parsedUrl.platform === 'instagram' && picked.kind === 'video'
+                ? picked.headers
+                : audioOnlyFormat?.http_headers ?? picked.headers,
+              parsedUrl.platform === 'instagram' && picked.kind === 'video'
+                ? undefined
+                : audioOnlyFormat?.cookies ?? entry.cookies
             ),
             strategy:
-              preserveYoutubeAudio || isDirectMp3
+              parsedUrl.platform === 'instagram' && picked.kind === 'video'
+                ? 'ffmpeg_extract_mp3'
+                : preserveYoutubeAudio || isDirectMp3
                 ? 'direct_http'
                 : 'ffmpeg_extract_mp3',
             filenameBase: `${itemTitle}${suffix}_audio`,
@@ -1224,6 +1237,7 @@ async function extractRedditFallback(
                 height?: number;
                 duration?: number;
                 has_audio?: boolean;
+                is_gif?: boolean;
               };
             };
           }>;
@@ -1234,6 +1248,7 @@ async function extractRedditFallback(
               height?: number;
               duration?: number;
               has_audio?: boolean;
+              is_gif?: boolean;
             };
           };
           media_metadata?: Record<
@@ -1270,6 +1285,7 @@ async function extractRedditFallback(
 
   if (post.is_video && post.media?.reddit_video?.fallback_url) {
     const rv = post.media.reddit_video;
+    const isGif = Boolean(rv.is_gif);
     const videoUrl = rv.fallback_url!.split('?')[0];
     const baseDir = videoUrl.substring(0, videoUrl.lastIndexOf('/'));
     const audioCandidates = [
@@ -1279,18 +1295,20 @@ async function extractRedditFallback(
     ];
 
     let audioUrl: string | undefined;
-    for (const candidate of audioCandidates) {
-      const size = await probeContentLength(candidate);
-      if (size && size > 0) {
-        audioUrl = candidate;
-        break;
+    if (!isGif) {
+      for (const candidate of audioCandidates) {
+        const size = await probeContentLength(candidate);
+        if (size && size > 0) {
+          audioUrl = candidate;
+          break;
+        }
       }
     }
 
     const vSize = await probeContentLength(videoUrl);
     assets.push({
       id: randomUUID(),
-      kind: 'video',
+      kind: isGif ? 'animation' : 'video',
       title,
       author,
       platform: 'reddit',
@@ -2065,20 +2083,25 @@ async function runExtractionPipeline(
 
   if (parsedUrl.platform === 'instagram') {
     try {
+      // yt-dlp's Instagram extractor handles current public post/reel pages more
+      // reliably than the embed endpoints. Keep the public embed resolver as a
+      // fallback for hosts where yt-dlp is unavailable or blocked.
+      return await extractWithYtDlp(parsedUrl, options);
+    } catch (err) {
+      errors.push(`yt-dlp: ${(err as Error).message}`);
+    }
+
+    try {
       return await extractInstagramFallback(parsedUrl, maxLimitBytes);
     } catch (err) {
       errors.push(`instagram-fallback: ${(err as Error).message}`);
     }
   }
 
-  try {
-    return await extractWithYtDlp(parsedUrl, options);
-  } catch (err) {
-    errors.push(`yt-dlp: ${(err as Error).message}`);
-  }
-
   if (parsedUrl.platform === 'twitter') {
     try {
+      // FxTwitter preserves the distinction between video and animated GIFs;
+      // yt-dlp exposes both as MP4 and loses this presentation metadata.
       return await extractTwitterFallback(parsedUrl, maxLimitBytes);
     } catch (err) {
       errors.push(`fxtwitter: ${(err as Error).message}`);
@@ -2087,9 +2110,23 @@ async function runExtractionPipeline(
 
   if (parsedUrl.platform === 'reddit') {
     try {
+      // Reddit's post JSON carries `reddit_video.is_gif`, which yt-dlp's
+      // generic MP4 format representation does not retain.
       return await extractRedditFallback(parsedUrl, maxLimitBytes);
     } catch (err) {
       errors.push(`reddit-fallback: ${(err as Error).message}`);
+    }
+  }
+
+  if (
+    parsedUrl.platform !== 'instagram' &&
+    parsedUrl.platform !== 'twitter' &&
+    parsedUrl.platform !== 'reddit'
+  ) {
+    try {
+      return await extractWithYtDlp(parsedUrl, options);
+    } catch (err) {
+      errors.push(`yt-dlp: ${(err as Error).message}`);
     }
   }
 
