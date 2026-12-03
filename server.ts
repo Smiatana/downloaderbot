@@ -15,6 +15,10 @@ import { sanitizeAndParseUrl } from './server/urlRouter.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
+const APP_BASE_PATH = (process.env.APP_BASE_PATH || process.env.PASSENGER_BASE_URI || '')
+  .split('/')
+  .filter(Boolean)
+  .join('/');
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME?.trim() || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ADMIN_SESSION_COOKIE = 'streambot_admin';
@@ -75,6 +79,17 @@ async function bootstrap() {
   const trustedProxyHops = readBoundedInt('TRUST_PROXY_HOPS', 0, 0, 5);
   if (trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
   app.disable('x-powered-by');
+  if (APP_BASE_PATH) {
+    app.use((req, _res, next) => {
+      const prefix = `/${APP_BASE_PATH}`;
+      if (req.url === prefix || req.url === `${prefix}/`) {
+        req.url = '/';
+      } else if (req.url.startsWith(`${prefix}/`)) {
+        req.url = req.url.slice(prefix.length);
+      }
+      next();
+    });
+  }
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');

@@ -5,7 +5,12 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const configuredBase = process.env.APP_BASE_PATH?.trim();
+  const base = configuredBase
+    ? `/${configuredBase.split('/').filter(Boolean).join('/')}/`
+    : '/';
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),

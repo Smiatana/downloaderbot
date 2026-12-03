@@ -119,6 +119,36 @@ The image installs FFmpeg, downloads yt-dlp, builds the frontend, and runs the
 server. Docker Compose reads environment values from the project-root `.env`
 file.
 
+### Namecheap cPanel Node.js app
+
+The app can run as a Node.js app under cPanel Passenger; it does not run as a
+Docker container on shared hosting. Upload the project files, including
+`package-lock.json`, but do not upload `node_modules`. In **Setup Node.js App**,
+choose Node.js 22 or newer, Production mode, the project folder as the app root,
+and `app.js` as the startup file. Use Node.js 22.18 or newer, then run **Run
+NPM Install**.
+
+This project serves its own Vite production build, so create `dist` before
+starting the app. If the cPanel application URL is the domain root, run:
+
+```bash
+npm run build
+```
+
+For an application URL mounted at a path such as `https://example.com/downloader`,
+set the cPanel environment variable `APP_BASE_PATH` to `/downloader`, then build
+with the same value:
+
+```bash
+APP_BASE_PATH=/downloader npm run build
+```
+
+The path must match the cPanel Application URL path exactly. Restart the app
+after building. Check `https://example.com/downloader/api/health` (or
+`https://example.com/api/health` at the domain root) to confirm the server
+responds. The shared-host account must also provide FFmpeg and allow the app to
+run yt-dlp for media processing.
+
 ### Larger Telegram uploads
 
 The standard Telegram Bot API has a 50 MB upload limit. For uploads up to

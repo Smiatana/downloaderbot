@@ -20,6 +20,7 @@ import {
   type StreamEventLog,
   type YouTubeQuality,
 } from '../types.ts';
+import { appPath } from '../appPath.ts';
 
 interface TelegramBotViewProps {
   botStatus: BotStatusSnapshot;
@@ -57,7 +58,7 @@ export function TelegramBotView({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/bot/start', {
+      const res = await fetch(appPath('/api/bot/start'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -99,7 +100,7 @@ export function TelegramBotView({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/bot/stop', { method: 'POST' });
+      const res = await fetch(appPath('/api/bot/stop'), { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
         setFeedback({
@@ -124,7 +125,7 @@ export function TelegramBotView({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/bot/config', {
+      const res = await fetch(appPath('/api/bot/config'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

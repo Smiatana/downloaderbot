@@ -4,6 +4,7 @@ import { AdminLoginView } from './components/AdminLoginView.tsx';
 import { StreamTesterView } from './components/StreamTesterView.tsx';
 import { TelegramBotView } from './components/TelegramBotView.tsx';
 import { formatBytes, type BotStatusSnapshot, type StreamEventLog, type TelemetrySnapshot } from './types.ts';
+import { APP_BASE_PATH, appPath } from './appPath.ts';
 
 const INITIAL_BOT_STATUS: BotStatusSnapshot = {
   running: false, botUsername: null, botId: null, apiRoot: 'https://api.telegram.org',
@@ -18,7 +19,7 @@ const INITIAL_TELEMETRY: TelemetrySnapshot = {
 };
 
 export default function App() {
-  const isAdminRoute = window.location.pathname.replace(/\/$/, '') === '/admin';
+  const isAdminRoute = window.location.pathname.replace(/\/$/, '') === `${APP_BASE_PATH}/admin`;
   return isAdminRoute ? <AdminPage /> : <DownloadPage />;
 }
 
@@ -58,7 +59,7 @@ function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/status')
+    fetch(appPath('/api/auth/status'))
       .then(async (r) => { if (!r.ok) throw new Error('Не ўдалося праверыць уваход.'); return r.json(); })
       .then((data) => { if (active) { setAdminConfigured(Boolean(data.configured)); setAdminAuthenticated(Boolean(data.authenticated)); } })
       .catch((err) => { if (active) { setAuthError(err instanceof Error ? err.message : 'Сервер недаступны.'); setAdminAuthenticated(false); } });
@@ -68,7 +69,7 @@ function AdminPage() {
   useEffect(() => {
     if (!adminAuthenticated) return;
     let active = true;
-    const sse = new EventSource('/api/events');
+    const sse = new EventSource(appPath('/api/events'));
     sse.addEventListener('snapshot', (ev) => { try { const snap = JSON.parse((ev as MessageEvent).data) as TelemetrySnapshot; if (active) setTelemetry(snap); } catch { /* malformed event */ } });
     sse.addEventListener('log', (ev) => { try { const entry = JSON.parse((ev as MessageEvent).data) as StreamEventLog; if (active) setTelemetry((prev) => ({ ...prev, recentEvents: [entry, ...prev.recentEvents].slice(0, 80) })); } catch { /* malformed event */ } });
     return () => { active = false; sse.close(); };
@@ -77,14 +78,14 @@ function AdminPage() {
   useEffect(() => {
     if (!adminAuthenticated) return;
     let active = true;
-    fetch('/api/bot/status').then(async (r) => { if (r.status === 401) { setAdminAuthenticated(false); throw new Error('Сесія скончылася. Увайдзіце зноў.'); } if (!r.ok) throw new Error('Не ўдалося загрузіць стан бота.'); return r.json(); })
+    fetch(appPath('/api/bot/status')).then(async (r) => { if (r.status === 401) { setAdminAuthenticated(false); throw new Error('Сесія скончылася. Увайдзіце зноў.'); } if (!r.ok) throw new Error('Не ўдалося загрузіць стан бота.'); return r.json(); })
       .then((data) => { if (active && data) setBotStatus(data as BotStatusSnapshot); })
       .catch((err) => { if (active) setAuthError(err instanceof Error ? err.message : 'Не ўдалося загрузіць стан бота.'); });
     return () => { active = false; };
   }, [adminAuthenticated]);
 
   async function logout() {
-    const response = await fetch('/api/auth/logout', { method: 'POST' });
+    const response = await fetch(appPath('/api/auth/logout'), { method: 'POST' });
     if (!response.ok) throw new Error('Не ўдалося выйсці.');
     setAdminAuthenticated(false); setBotStatus(INITIAL_BOT_STATUS); setAuthError(null);
   }
@@ -92,7 +93,7 @@ function AdminPage() {
   return (
     <div className="admin-page">
       <div className="container main-shell">
-        <header className="admin-top"><a className="admin-brand" href="/admin"><LockKeyhole size={18} /> КІРАВАННЕ</a><a className="zine-btn" href="/"><ArrowDownToLine size={16} /> Да загрузчыка</a></header>
+        <header className="admin-top"><a className="admin-brand" href={appPath('/admin')}><LockKeyhole size={18} /> КІРАВАННЕ</a><a className="zine-btn" href={appPath('/')}><ArrowDownToLine size={16} /> Да загрузчыка</a></header>
         {adminAuthenticated === null ? <section className="admin-form-box">Правяраем доступ…</section> : adminAuthenticated === false ? (
           <AdminLoginView configured={adminConfigured === true} configurationLoaded={adminConfigured !== null} statusError={authError} onAuthenticated={() => { setAuthError(null); setAdminAuthenticated(true); }} />
         ) : (

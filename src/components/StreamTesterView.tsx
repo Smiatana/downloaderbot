@@ -17,6 +17,7 @@ import {
   type MediaAsset,
   type YouTubeQuality,
 } from '../types.ts';
+import { appPath } from '../appPath.ts';
 
 const QUICK_EXAMPLES = [
   {
@@ -61,7 +62,7 @@ export function StreamTesterView() {
     setPreviewingIds({});
 
     try {
-      const res = await fetch('/api/extract', {
+      const res = await fetch(appPath('/api/extract'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -338,10 +339,10 @@ function AssetStreamCard({
   isPreviewing: boolean;
   onTogglePreview: () => void;
 }) {
-  const streamPath = `/api/stream/${asset.id}`;
+  const streamPath = appPath(`/api/stream/${asset.id}`);
   const isVideoBackedGif = asset.kind === 'animation' && asset.ext !== 'gif';
-  const downloadPath = `/api/stream/${asset.id}?download=1${isVideoBackedGif ? '&gif=1' : ''}`;
-  const compressDownloadPath = `/api/stream/${asset.id}?download=1&compress=1`;
+  const downloadPath = `${streamPath}?download=1${isVideoBackedGif ? '&gif=1' : ''}`;
+  const compressDownloadPath = `${streamPath}?download=1&compress=1`;
   const downloadFilename = isVideoBackedGif
     ? asset.filename.replace(/\.[^.]+$/, '.gif')
     : asset.filename;
